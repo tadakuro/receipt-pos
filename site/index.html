@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>My Sales Notes</title>
+<link rel="stylesheet" href="style.css?v=__BUILD_ID__">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>">
+<meta name="theme-color" content="#0b0f1a">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-logo">🧾</div>
+      <div class="brand-text">
+        <h1 id="shopTitle">My Sales Notes</h1>
+        <p><span id="clock">--:--</span> · <span id="todayLabel"></span> · <span id="syncDot" title="sync status">–</span></p>
+      </div>
+    </div>
+    <div class="top-today"><small>Hari ini</small><b id="stToday">–</b></div>
+  </div>
+</header>
+
+<main class="main">
+  <!-- ================= SELL ================= -->
+  <section id="tab-sell" class="tabpage">
+    <div class="total-hero">
+      <small id="totalLabel">Total hari ini</small>
+      <div class="big" id="dayTotal">Rp 0</div>
+      <div class="split">
+        <span class="pill">💵 <b id="cashTotal">Rp 0</b> (<span id="cashCount">0</span>)</span>
+        <span class="pill">📱 <b id="qrisTotal">Rp 0</b> (<span id="qrisCount">0</span>)</span>
+        <span class="pill">🧾 <span id="dayCount">0</span> sales</span>
+      </div>
+      <div class="split"><span class="pill" id="shiftTotals">☀️ Pagi · 🌤️ Siang · 🌙 Lembur</span></div>
+    </div>
+
+    <div class="card">
+      <div class="day-nav">
+        <button id="btnPrevDay" class="btn small">‹</button>
+        <input id="viewDate" type="date">
+        <button id="btnNextDay" class="btn small">›</button>
+        <button id="btnToday" class="btn small primary">Hari ini</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Penjualan <span id="salesDate"></span></h2>
+      <div id="entries"></div>
+      <div id="entriesEmpty" class="empty hidden">Belum ada penjualan hari ini.</div>
+    </div>
+
+    <div class="card">
+      <h2>📤 Bagikan shift ini</h2>
+      <p class="muted small" id="shareHint">Laporan shift yang aktif + tanggal di atas.</p>
+      <div class="row2">
+        <button id="btnShareTelegram" class="btn primary">✈️ Telegram</button>
+        <button id="btnShareExcel" class="btn">📊 Excel</button>
+      </div>
+      <div class="row2">
+        <button id="btnShareFile" class="btn ghost">📎 Share file</button>
+        <button id="btnCopyReport" class="btn ghost">📋 Salin teks</button>
+      </div>
+    </div>
+
+    <div class="card" id="quickSellCard">
+      <div class="row-between">
+        <h2>⚡ Produk cepat</h2>
+        <button id="btnManageQuick" class="btn small ghost">Kelola</button>
+      </div>
+      <label class="lbl">Cari produk<input id="quickSellSearch" type="text" placeholder="ketik nama produk..." autocomplete="off"></label>
+      <div class="quick-list" id="quickSellList"></div>
+      <div id="quickSellEmpty" class="muted small hidden">Belum ada produk. Tambah di tab Produk.</div>
+      <div class="cart-add-row">
+        <input id="cartItemName" placeholder="Nama barang / ketik produk" autocomplete="off">
+        <input id="cartItemQty" type="number" min="1" step="1" value="1" inputmode="numeric" style="max-width:80px">
+        <input id="cartItemPrice" type="number" min="0" step="any" placeholder="Harga" inputmode="decimal">
+        <button id="btnCartAdd" class="btn small primary">＋ Tambah</button>
+      </div>
+      <div class="muted tiny" id="cartAddHint">atau ketuk produk cepat di atas</div>
+    </div>
+
+    <div class="card">
+      <div class="row-between">
+        <h2>🧾 Struk</h2>
+        <span class="muted small" id="cartShift">☀️ Pagi</span>
+      </div>
+      <p class="muted small">Tambah semua barang ke struk ini, lalu tekan <b>Buat struk</b> untuk menyimpan dan mengunci shift.</p>
+      <div id="cartList" class="cart-list"></div>
+      <div id="cartEmpty" class="empty hidden">Struk masih kosong. Tambah produk di atas.</div>
+      <div class="trow"><span>Subtotal</span><b id="cartSub">Rp 0</b></div>
+      <label class="lbl">Pembayaran *</label>
+      <div class="pay-seg">
+        <button id="payCash" class="active-cash">💵 Cash</button>
+        <button id="payQris">📱 QRIS</button>
+      </div>
+      <div class="trow grand"><span>Total</span><b id="cartTotal">Rp 0</b></div>
+      <button id="btnCheckout" class="btn primary big" disabled>🧾 Buat struk</button>
+      <button id="btnClearCart" class="btn ghost big hidden">Kosongkan struk</button>
+    </div>
+
+  </section>
+
+  <!-- ================= PRODUCTS ================= -->
+  <section id="tab-products" class="tabpage hidden">
+    <div class="card">
+      <h2>📦 Produk cepat</h2>
+      <p class="muted small">Ketuk di tab Jual untuk langsung masuk keranjang</p>
+      <input type="hidden" id="editPid">
+      <label class="lbl">Nama produk *<input id="pName" placeholder="mis. Es teh" autocomplete="off"></label>
+      <label class="lbl">Harga jual *<input id="pPrice" type="number" min="0" step="any" placeholder="5000" inputmode="decimal"></label>
+      <div class="row2">
+        <button id="btnSaveProduct" class="btn primary">💾 Simpan</button>
+        <button id="btnCancelProduct" class="btn ghost hidden">Batal</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row-between">
+        <h2>Kelola</h2>
+        <div class="quick-tools">
+          <button id="btnBulkMode" class="btn small ghost">✅ Pilih banyak</button>
+          <button id="btnDuplicates" class="btn small ghost">🧬 Nama ganda</button>
+        </div>
+      </div>
+      <div id="bulkBar" class="bulkbar hidden">
+        <label class="bulkall"><input type="checkbox" id="bulkAll"> Pilih semua</label>
+        <div class="row2">
+          <button id="btnBulkDelete" class="btn small primary" disabled>🗑 Hapus (0)</button>
+          <button id="btnBulkCancel" class="btn small ghost">Batal</button>
+        </div>
+      </div>
+    </div>
+    <div id="productList"></div>
+    <div id="productEmpty" class="empty hidden">Belum ada produk. Tambah yang paling laris dulu 👆</div>
+  </section>
+
+  <!-- ================= STATS ================= -->
+  <section id="tab-stats" class="tabpage hidden">
+    <div class="card row-between">
+      <div><h2>📊 Statistik</h2><p class="muted small" id="statsLabel">Bulan ini</p></div>
+      <input id="statMonth" type="month">
+    </div>
+    <div class="stat-grid">
+      <div class="card stat"><small>Hari ini</small><b id="statToday">–</b></div>
+      <div class="card stat"><small>Bulan ini</small><b id="statMonthTotal">–</b></div>
+      <div class="card stat"><small>Rata2 / hari</small><b id="statAvg">–</b></div>
+      <div class="card stat"><small>Cash</small><b id="statCash">–</b></div>
+      <div class="card stat"><small>QRIS</small><b id="statQris">–</b></div>
+      <div class="card stat"><small>Transaksi</small><b id="statCount">–</b></div>
+    </div>
+    <div class="card">
+      <h2>7 hari terakhir</h2>
+      <p class="muted small">🟩 bar = total earnings (Rp) · 🟡 garis = jumlah sales (trx)</p>
+      <canvas id="chartWeek" height="140"></canvas>
+    </div>
+    <div class="card">
+      <h2>Cash vs QRIS</h2>
+      <div class="splitbar"><div id="splitCashBar"></div><div id="splitQrisBar"></div></div>
+      <p class="muted small" id="splitLabel"></p>
+    </div>
+    <div class="card">
+      <h2>🔥 Terlaris bulan ini</h2>
+      <div id="bestList"></div>
+    </div>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section id="tab-history" class="tabpage hidden">
+    <div class="page-head">
+      <div><h2>Riwayat</h2><p class="muted small">Total harian · ketuk untuk buka hari</p></div>
+      <div class="toolbar-row">
+        <input id="histMonth" type="month">
+        <button id="btnLoadHist" class="btn small">Load</button>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="card stat"><small>Total</small><b id="histTotal">–</b><span id="histCount"></span></div>
+      <div class="card stat"><small>Rata2</small><b id="histAvg">–</b></div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table id="histTable">
+          <thead><tr><th>Tanggal</th><th>Jml</th><th>Total</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section id="tab-settings" class="tabpage hidden">
+    <div class="card">
+      <h2>🏪 Toko</h2>
+      <label class="lbl">Nama<input id="sShop" placeholder="My Sales Notes"></label>
+      <label class="lbl">Mata uang<input id="sCur" placeholder="Rp"></label>
+      <button id="btnSaveSettings" class="btn primary">Simpan</button>
+    </div>
+    <div class="card">
+      <h2>🔑 Kunci</h2>
+      <p class="muted small" id="keyModeHint">Kunci perangkat ini.</p>
+      <label class="lbl">Kunci lama<input id="kOld" type="password" placeholder="saat ini"></label>
+      <label class="lbl">Kunci baru (min 4)<input id="kNew" type="password" placeholder="baru"></label>
+      <button id="btnChangeKey" class="btn">Ganti kunci</button>
+      <hr class="sep">
+      <h2>🔄 Backup</h2>
+      <button id="btnExport" class="btn">⬇ Export JSON</button>
+      <div class="input-group">
+        <input type="file" id="importFile" accept=".json,application/json">
+        <button id="btnImport" class="btn">⬆ Import</button>
+      </div>
+      <hr class="sep">
+      <button id="btnLogout" class="btn ghost">🔒 Kunci aplikasi</button>
+    </div>
+  </section>
+</main>
+
+<nav class="bottomnav">
+  <button class="tab active" data-tab="sell">🛒<span>Jual</span></button>
+  <button class="tab" data-tab="products">📦<span>Produk</span></button>
+  <button class="tab" data-tab="stats">📊<span>Stats</span></button>
+  <button class="tab" data-tab="history">🕘<span>Riwayat</span></button>
+  <button class="tab" data-tab="settings">⚙️<span>Lainnya</span></button>
+</nav>
+
+<div id="toasts" aria-live="polite"></div>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head">
+      <b id="modalTitle">Judul</b>
+      <button id="modalClose" class="btn small ghost" aria-label="Tutup">✕</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+    <div id="modalFoot" class="modal-foot hidden"></div>
+  </div>
+</div>
+
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">🧾</div>
+    <h2 id="authShopName">My Sales Notes</h2>
+    <p class="muted" id="authHint">Enter your access key.</p>
+    <div id="authSetupPane" class="stack hidden">
+      <label class="lbl">Buat kunci (min 4)<input id="setupKey" type="password"></label>
+      <label class="lbl">Ulangi<input id="setupKey2" type="password"></label>
+      <button id="btnSetup" class="btn primary big">Buat + buka</button>
+    </div>
+    <div id="authLoginPane" class="stack">
+      <label class="lbl">Kunci akses<input id="loginKey" type="password" placeholder="••••••" autocomplete="current-password"></label>
+      <button id="btnLogin" class="btn primary big">Buka</button>
+    </div>
+    <div class="stack" id="authShiftWrap">
+      <label class="lbl">Shift kerja *</label>
+      <div class="shift-seg">
+        <button id="authShiftPagi" type="button" class="active-shift">☀️ Pagi</button>
+        <button id="authShiftSiang" type="button">🌤️ Siang</button>
+        <button id="authShiftLembur" type="button">🌙 Lembur</button>
+      </div>
+      <p class="muted small center">Shift dipilih saat masuk — penjualan masuk ke shift ini.</p>
+    </div>
+    <div id="authErr" class="auth-err hidden"></div>
+  </div>
+</div>
+
+<script src="app.js?v=__BUILD_ID__"></script>
+</body>
+</html>
