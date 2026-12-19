@@ -421,7 +421,10 @@ function renderQuickSell() {
     b.textContent = p.name;
     b.title = money(p.price);
     b.addEventListener('click', () => {
-      fillForm(p.name, p.price);
+      addToCart(p.name, 1, p.price);
+      // brief pressed state so the tap is visibly registered
+      b.classList.add('added');
+      setTimeout(() => b.classList.remove('added'), 600);
       try { if ($('cartList')) $('cartList').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
     });
     listEl.appendChild(b);
@@ -517,6 +520,16 @@ function renderCart() {
   });
   const sh = $('cartShift');
   if (sh) sh.textContent = shiftBadge(viewShift);
+}
+
+
+function findProductByName(name) {
+  const q = String(name || '').trim().toLowerCase();
+  if (!q) return null;
+  const all = loadProducts().filter(p => !p.deleted);
+  return all.find(p => String(p.name).trim().toLowerCase() === q)
+      || all.find(p => String(p.name).trim().toLowerCase().startsWith(q))
+      || null;
 }
 
 function addToCart(item, qty, price) {
@@ -1328,6 +1341,17 @@ if ($('authShiftSiang')) $('authShiftSiang').addEventListener('click', () => set
 if ($('authShiftLembur')) $('authShiftLembur').addEventListener('click', () => setAuthShift('lembur'));
 $('btnCheckout').addEventListener('click', checkout);
 $('btnClearCart').addEventListener('click', () => { cart.length = 0; renderCart(); });
+if ($('cartItemName')) {
+  $('cartItemName').addEventListener('input', e => {
+    const p = findProductByName(e.target.value);
+    if (!p) return;
+    if (!$('cartItemQty').value || Number($('cartItemQty').value) === 1) $('cartItemQty').value = 1;
+    $('cartItemPrice').value = p.price;
+  });
+  $('cartItemName').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); $('btnCartAdd').click(); }
+  });
+}
 $('btnCartAdd').addEventListener('click', () => {
   addToCart($('cartItemName').value, $('cartItemQty').value, $('cartItemPrice').value);
   $('cartItemName').value = ''; $('cartItemQty').value = 1; $('cartItemPrice').value = '';

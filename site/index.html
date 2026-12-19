@@ -65,40 +65,44 @@
       </div>
     </div>
 
-    <div class="card" id="quickSellCard">
-      <div class="row-between">
-        <h2>⚡ Produk cepat</h2>
-        <button id="btnManageQuick" class="btn small ghost">Kelola</button>
-      </div>
-      <label class="lbl">Cari produk<input id="quickSellSearch" type="text" placeholder="ketik nama produk..." autocomplete="off"></label>
-      <div class="quick-list" id="quickSellList"></div>
-      <div id="quickSellEmpty" class="muted small hidden">Belum ada produk. Tambah di tab Produk.</div>
-      <div class="cart-add-row">
-        <input id="cartItemName" placeholder="Nama barang / ketik produk" autocomplete="off">
-        <input id="cartItemQty" type="number" min="1" step="1" value="1" inputmode="numeric" style="max-width:80px">
-        <input id="cartItemPrice" type="number" min="0" step="any" placeholder="Harga" inputmode="decimal">
-        <button id="btnCartAdd" class="btn small primary">＋ Tambah</button>
-      </div>
-      <div class="muted tiny" id="cartAddHint">atau ketuk produk cepat di atas</div>
-    </div>
+    <div class="sell-grid">
 
-    <div class="card">
-      <div class="row-between">
-        <h2>🧾 Struk</h2>
-        <span class="muted small" id="cartShift">☀️ Pagi</span>
+      <div class="card">
+        <div class="row-between">
+          <h2>🧾 Struk</h2>
+          <span class="muted small" id="cartShift">☀️ Pagi</span>
+        </div>
+        <p class="muted small">Tambah semua barang ke struk ini, lalu tekan <b>Buat struk</b> untuk menyimpan.</p>
+        <div id="cartList" class="cart-list"></div>
+        <div id="cartEmpty" class="empty hidden">Struk masih kosong. Tambah produk di bawah.</div>
+        <div class="trow"><span>Subtotal</span><b id="cartSub">Rp 0</b></div>
+        <label class="lbl">Pembayaran *</label>
+        <div class="pay-seg">
+          <button id="payCash" class="active-cash">💵 Cash</button>
+          <button id="payQris">📱 QRIS</button>
+        </div>
+        <div class="trow grand"><span>Total</span><b id="cartTotal">Rp 0</b></div>
+        <button id="btnCheckout" class="btn primary big" disabled>🧾 Buat struk</button>
+        <button id="btnClearCart" class="btn ghost big hidden">Kosongkan struk</button>
       </div>
-      <p class="muted small">Tambah semua barang ke struk ini, lalu tekan <b>Buat struk</b> untuk menyimpan dan mengunci shift.</p>
-      <div id="cartList" class="cart-list"></div>
-      <div id="cartEmpty" class="empty hidden">Struk masih kosong. Tambah produk di atas.</div>
-      <div class="trow"><span>Subtotal</span><b id="cartSub">Rp 0</b></div>
-      <label class="lbl">Pembayaran *</label>
-      <div class="pay-seg">
-        <button id="payCash" class="active-cash">💵 Cash</button>
-        <button id="payQris">📱 QRIS</button>
+
+      <div class="card" id="quickSellCard">
+        <div class="row-between">
+          <h2>⚡ Produk cepat</h2>
+          <button id="btnManageQuick" class="btn small ghost">Kelola</button>
+        </div>
+        <label class="lbl">Cari produk<input id="quickSellSearch" type="text" placeholder="ketik nama produk..." autocomplete="off"></label>
+        <div class="quick-list" id="quickSellList"></div>
+        <div id="quickSellEmpty" class="muted small hidden">Belum ada produk. Tambah di tab Produk.</div>
+        <div class="cart-add-row">
+          <input id="cartItemName" placeholder="Nama barang / ketik produk" autocomplete="off">
+          <input id="cartItemQty" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Qty">
+          <input id="cartItemPrice" type="number" min="0" step="any" placeholder="Harga" inputmode="decimal" aria-label="Harga">
+          <button id="btnCartAdd" class="btn small primary">＋ Tambah</button>
+        </div>
+        <div class="muted tiny" id="cartAddHint">Ketuk produk cepat untuk menambah 1 buah, atau isi manual di atas.</div>
       </div>
-      <div class="trow grand"><span>Total</span><b id="cartTotal">Rp 0</b></div>
-      <button id="btnCheckout" class="btn primary big" disabled>🧾 Buat struk</button>
-      <button id="btnClearCart" class="btn ghost big hidden">Kosongkan struk</button>
+
     </div>
 
   </section>

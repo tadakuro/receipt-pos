@@ -196,3 +196,28 @@ tr:last-child td{border-bottom:none}
 .cart-add-row{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;margin-top:10px}
 .cart-add-row input{min-width:0}
 .tiny{font-size:11px}
+
+
+/* sell screen: receipt + products, side by side on wide screens */
+.sell-grid{display:flex;flex-direction:column;gap:14px}
+.sell-grid > .card{min-width:0}
+@media (min-width: 900px){
+  .sell-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start;gap:18px}
+  /* receipt column sticks while the product list scrolls on long screens */
+  .sell-grid > .card:first-child{position:sticky;top:12px}
+}
+/* make the quick product list a tidy grid on wide screens */
+@media (min-width: 900px){
+  .quick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+}
+/* cart rows breathe more on desktop */
+@media (min-width: 900px){
+  .cart-row{grid-template-columns:1fr auto auto auto;gap:16px;padding:12px 16px}
+  .cart-add-row{grid-template-columns:1fr 90px 160px auto;gap:10px}
+}
+
+.qchip.added{background:var(--green);color:#fff;border-color:var(--green)}
+.cart-add-row .btn{white-space:nowrap}
+@media (max-width: 899px){
+  .cart-add-row{grid-template-columns:1fr 70px 120px auto}
+}
