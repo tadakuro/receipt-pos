@@ -756,6 +756,66 @@ function openModal(title) {
   m.classList.remove('hidden');
 }
 function closeModal() { const m = $('modal'); if (m) m.classList.add('hidden'); }
+
+/* ---------- add-item modal ---------- */
+function openAddItemModal() {
+  openModal('➕ Tambah ke struk');
+  const body = $('modalBody');
+  const products = loadProducts().filter(p => !p.deleted);
+  const opts = products.slice(0, 200)
+    .map(p => `<option value="${esc(p.name)}" data-price="${Number(p.price)||0}">`)
+    .join('');
+  body.innerHTML = `
+    <label class="lbl">Nama barang *
+      <input id="mItem" list="mProductList" placeholder="ketik atau pilih produk" autocomplete="off">
+      <datalist id="mProductList">${opts}</datalist>
+    </label>
+    <div class="form-2col">
+      <label class="lbl">Qty *
+        <input id="mQty" type="number" min="1" step="1" value="1" inputmode="numeric">
+      </label>
+      <label class="lbl">Harga *
+        <input id="mPrice" type="number" min="0" step="any" placeholder="0" inputmode="decimal">
+      </label>
+    </div>
+    <p class="muted tiny" id="mHint">Pilih nama dari daftar agar harga terisi otomatis.</p>
+  `;
+  const foot = $('modalFoot');
+  foot.classList.remove('hidden');
+  foot.innerHTML = `<button id="mAdd" class="btn primary">＋ Tambah ke struk</button>
+    <button id="mCancel" class="btn ghost">Batal</button>`;
+
+  const nameEl = $('mItem'), qtyEl = $('mQty'), priceEl = $('mPrice'), hint = $('mHint');
+
+  // auto-fill price/qty when a product is picked from the datalist
+  nameEl.addEventListener('input', () => {
+    const p = findProductByName(nameEl.value);
+    if (!p) { hint.textContent = 'Produk tidak ditemukan — isi harga manual.'; return; }
+    qtyEl.value = qtyEl.value || 1;
+    priceEl.value = p.price;
+    hint.textContent = 'Harga produk: ' + money(p.price);
+  });
+  nameEl.addEventListener('change', () => {
+    const p = findProductByName(nameEl.value);
+    if (p) { priceEl.value = p.price; }
+  });
+
+  const submit = () => {
+    const name = nameEl.value.trim();
+    const qty = Math.floor(Number(qtyEl.value || 0));
+    const price = Number(priceEl.value);
+    if (!name) { toast('Nama barang wajib', 'err'); nameEl.focus(); return; }
+    if (!(qty > 0)) { toast('Qty harus > 0', 'err'); qtyEl.focus(); return; }
+    if (!isFinite(price) || price < 0) { toast('Harga wajib (0 boleh)', 'err'); priceEl.focus(); return; }
+    addToCart(name, qty, price);
+    closeModal();
+    // keep the modal handy for the next line: reset and reopen? -> close is clearer
+    toast(name + ' × ' + qty + ' masuk struk', 'ok', 1500);
+  };
+  $('mAdd').addEventListener('click', submit);
+  $('mCancel').addEventListener('click', closeModal);
+  nameEl.focus();
+}
 function openDuplicates() {
   dupSelected = new Set();
   openModal('🧬 Produk nama ganda');
@@ -1340,6 +1400,7 @@ if ($('authShiftPagi')) $('authShiftPagi').addEventListener('click', () => setAu
 if ($('authShiftSiang')) $('authShiftSiang').addEventListener('click', () => setAuthShift('siang'));
 if ($('authShiftLembur')) $('authShiftLembur').addEventListener('click', () => setAuthShift('lembur'));
 $('btnCheckout').addEventListener('click', checkout);
+if ($('btnAddItem')) $('btnAddItem').addEventListener('click', openAddItemModal);
 $('btnClearCart').addEventListener('click', () => { cart.length = 0; renderCart(); });
 if ($('cartItemName')) {
   $('cartItemName').addEventListener('input', e => {
