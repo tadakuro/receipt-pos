@@ -366,7 +366,10 @@ function summarize(list) {
   return s;
 }
 const dayEntries = date => loadEntries().filter(e => !e.deleted && e.date === date);
-/* Payment toggle: one receipt = one method, so switching clears the cart. */
+/* Payment toggle: the whole cart is one receipt and one method. Switching the
+   toggle re-tags the existing cart in place - it never clears items. The single
+   method is enforced at checkout (every line inherits payMethod), so a receipt
+   can still not mix cash and QRIS. */
 function setPay(p, opts) {
   payMethod = p === 'qris' ? 'qris' : 'cash';
   $('payCash').className = payMethod === 'cash' ? 'active-cash' : '';
@@ -1492,8 +1495,11 @@ $('btnPrevDay').addEventListener('click', () => { const [y, m, d] = viewDate.spl
 $('btnNextDay').addEventListener('click', () => { const [y, m, d] = viewDate.split('-').map(Number); viewDate = localDay(new Date(y, m - 1, d + 1)); $('viewDate').value = viewDate; renderSell(); });
 $('btnToday').addEventListener('click', () => { viewDate = todayStr(); $('viewDate').value = viewDate; renderSell(); });
 $('viewDate').addEventListener('change', e => { if (e.target.value) { viewDate = e.target.value; renderSell(); } });
-$('payCash').addEventListener('click', () => setPay('cash', { clearCart: true }));
-$('payQris').addEventListener('click', () => setPay('qris', { clearCart: true }));
+// Payment is chosen per receipt, not per item: switching the toggle only
+// re-tags the cart, it never discards what the user already typed. (Clearing
+// here used to wipe entered items - that was the bug.)
+$('payCash').addEventListener('click', () => setPay('cash'));
+$('payQris').addEventListener('click', () => setPay('qris'));
 if ($('authShiftPagi')) $('authShiftPagi').addEventListener('click', () => setAuthShift('pagi'));
 if ($('authShiftSiang')) $('authShiftSiang').addEventListener('click', () => setAuthShift('siang'));
 if ($('authShiftLembur')) $('authShiftLembur').addEventListener('click', () => setAuthShift('lembur'));
