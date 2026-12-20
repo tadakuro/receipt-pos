@@ -96,6 +96,7 @@ input[type=date],input[type=month]{min-height:44px}
 .shift-seg button.active-shift{background:#052e22;border-color:var(--green);color:var(--green)}
 .trow{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}
 .trow.grand{font-size:19px;margin:6px 0}.trow.grand b{color:var(--green)}
+.trow.fee-row{font-size:13px;color:var(--muted)}
 
 /* entries */
 .note-sec{margin-bottom:12px}

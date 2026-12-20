@@ -561,9 +561,6 @@ function renderCart() {
   $('cartFeeRow').classList.toggle('hidden', payMethod !== 'qris' || r.fee === 0);
   $('cartFee').textContent = money(r.fee);
   $('cartTotal').textContent = money(r.total);
-  $('cartPayNote').textContent = payMethod === 'qris'
-    ? 'QRIS: biaya 0.7% otomatis ditambahkan ke total.'
-    : 'Cash: tanpa biaya.';
   if (!has) return;
   cart.forEach((l, i) => {
     const row = document.createElement('div');
