@@ -561,6 +561,12 @@ function renderCart() {
   $('cartFeeRow').classList.toggle('hidden', payMethod !== 'qris' || r.fee === 0);
   $('cartFee').textContent = money(r.fee);
   $('cartTotal').textContent = money(r.total);
+  // Header summary + chevron are set on EVERY render (including empty), so the
+  // panel can never show a stale total after checkout/clear.
+  const receiptSummaryEl = $('receiptSummary');
+  if (receiptSummaryEl) receiptSummaryEl.textContent = money(r.total);
+  const chev = $('receiptChevron');
+  if (chev) chev.textContent = panelOpen() ? '▴' : '▾';
   if (!has) return;
   cart.forEach((l, i) => {
     const row = document.createElement('div');
@@ -583,8 +589,22 @@ function renderCart() {
     row.append(name, qty, price, del);
     box.appendChild(row);
   });
-  const sh = $('cartShift');
+  // Collapsible panel header: shift name.
+  const sh = $('receiptShift');
   if (sh) sh.textContent = shiftBadge(viewShift);
+}
+
+/* Receipt panel open/closed state (per device, not synced). */
+function panelOpen() {
+  const body = $('receiptBody');
+  return !!(body && body.classList.contains('open'));
+}
+function setReceiptPanel(open) {
+  const body = $('receiptBody');
+  if (!body) return;
+  body.classList.toggle('open', !!open);
+  const chev = $('receiptChevron');
+  if (chev) chev.textContent = open ? '▴' : '▾';
 }
 
 
@@ -1503,6 +1523,7 @@ if ($('authShiftLembur')) $('authShiftLembur').addEventListener('click', () => s
 $('btnCheckout').addEventListener('click', checkout);
 if ($('btnAddItem')) $('btnAddItem').addEventListener('click', openAddItemModal);
 $('btnClearCart').addEventListener('click', () => { cart.length = 0; renderCart(); });
+$('btnReceiptToggle').addEventListener('click', () => setReceiptPanel(!panelOpen()));
 if ($('cartItemName')) {
   $('cartItemName').addEventListener('input', e => {
     const p = findProductByName(e.target.value);

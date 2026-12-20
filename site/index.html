@@ -65,17 +65,16 @@
       </div>
     </div>
 
-    <div class="sell-grid">
-
-      <div class="card">
-        <div class="row-between">
-          <h2>🧾 Struk</h2>
-          <span class="row-between" style="gap:8px">
-            <span class="muted small" id="cartShift">☀️ Pagi</span>
-            <button id="btnAddItem" class="btn small primary" title="Tambah item ke struk" aria-label="Tambah item">＋</button>
-          </span>
-        </div>
-        <p class="muted small">Tambah barang, lalu tekan <b>Buat struk</b> untuk menyimpan.</p>
+    <div class="card" id="receiptPanel">
+      <button id="btnReceiptToggle" class="row-between receipt-toggle" type="button">
+        <span>🧾 Detail struk <span class="muted small" id="receiptShift">☀️ Pagi</span></span>
+        <span class="row-between" style="gap:8px">
+          <button id="btnAddItem" class="btn small primary" title="Tambah item ke struk" aria-label="Tambah item">＋</button>
+          <b id="receiptSummary">Rp 0</b>
+          <span id="receiptChevron" class="muted small">▾</span>
+        </span>
+      </button>
+      <div id="receiptBody" class="receipt-body">
         <div id="cartList" class="cart-list"></div>
         <div id="cartEmpty" class="empty hidden">Struk masih kosong. Tambah produk di bawah.</div>
         <div class="trow"><span>Subtotal</span><b id="cartSub">Rp 0</b></div>
@@ -89,8 +88,9 @@
         <button id="btnCheckout" class="btn primary big" disabled>🧾 Buat struk</button>
         <button id="btnClearCart" class="btn ghost big hidden">Kosongkan struk</button>
       </div>
+    </div>
 
-      <div class="card" id="quickSellCard">
+    <div class="card" id="quickSellCard">
         <div class="row-between">
           <h2>⚡ Produk cepat</h2>
           <button id="btnManageQuick" class="btn small ghost">Kelola</button>
@@ -106,8 +106,6 @@
         </div>
         <div class="muted tiny" id="cartAddHint">Ketuk produk cepat untuk menambah 1 buah, atau isi manual di atas.</div>
       </div>
-
-    </div>
 
   </section>
 

@@ -199,14 +199,17 @@ tr:last-child td{border-bottom:none}
 .tiny{font-size:11px}
 
 
-/* sell screen: receipt + products, side by side on wide screens */
-.sell-grid{display:flex;flex-direction:column;gap:14px}
-.sell-grid > .card{min-width:0}
-@media (min-width: 900px){
-  .sell-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start;gap:18px}
-  /* receipt column sticks while the product list scrolls on long screens */
-  .sell-grid > .card:first-child{position:sticky;top:12px}
+/* receipt detail panel (collapsible) on Penjualan */
+.receipt-toggle{
+  width:100%;background:none;border:0;cursor:pointer;pointer-events:auto;
+  color:var(--ink);font:inherit;font-size:15px;font-weight:800;
+  padding:10px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;
 }
+.receipt-toggle:hover{text-decoration:underline}
+.receipt-toggle:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:8px}
+.receipt-body{display:none;padding:4px 0 8px}
+.receipt-body.open{display:block}
+.receipt-body .cart-list{margin-bottom:8px}
 /* make the quick product list a tidy grid on wide screens */
 @media (min-width: 900px){
   .quick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
