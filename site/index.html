@@ -79,12 +79,14 @@
         <div id="cartList" class="cart-list"></div>
         <div id="cartEmpty" class="empty hidden">Struk masih kosong. Tambah produk di bawah.</div>
         <div class="trow"><span>Subtotal</span><b id="cartSub">Rp 0</b></div>
-        <label class="lbl">Pembayaran *</label>
+        <div class="trow fee-row hidden" id="cartFeeRow"><span>Biaya QRIS 0.7%</span><b id="cartFee">Rp 0</b></div>
+        <div class="trow grand"><span>Total</span><b id="cartTotal">Rp 0</b></div>
+        <label class="lbl">Pembayaran * <span class="muted tiny">(1 struk = 1 metode)</span></label>
         <div class="pay-seg">
           <button id="payCash" class="active-cash">💵 Cash</button>
           <button id="payQris">📱 QRIS</button>
         </div>
-        <div class="trow grand"><span>Total</span><b id="cartTotal">Rp 0</b></div>
+        <div class="trow"><span class="muted tiny" id="cartPayNote"></span><span></span></div>
         <button id="btnCheckout" class="btn primary big" disabled>🧾 Buat struk</button>
         <button id="btnClearCart" class="btn ghost big hidden">Kosongkan struk</button>
       </div>

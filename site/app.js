@@ -158,6 +158,36 @@ function writableNote(date, shift) {
   const all = loadNotes(); all.push(n); saveNotes(all); markDirtyNote(n.id);
   return n;
 }
+/* Close a receipt (note) and store fee-inclusive totals.
+   One receipt = one payment method, so the snapshot records `payment`,
+   `subtotal` (item sum, rounded), `fee` (0.7% when QRIS, else 0) and `total`
+   (subtotal + fee). The old cash_total/qris_total snapshot is kept in sync so
+   reports and locked totals never under-count. */
+function closeReceipt(noteId, { subtotal, fee, total, count, payment, date, shift }) {
+  const list = loadEntries().filter(e => !e.deleted && e.note_id === noteId);
+  if (!list.length) return null;
+  const now = nowIso();
+  const states = loadStates();
+  const pay = String(payment || 'cash').toLowerCase() === 'qris' ? 'qris' : 'cash';
+  states[noteId] = {
+    date: date || (list[0] && list[0].date) || '',
+    shift: shift || (list[0] && list[0].shift) || 'pagi',
+    closed: 1,
+    subtotal: roundIdr(subtotal),
+    fee: roundIdr(fee),
+    total: roundIdr(total),
+    cash_total: pay === 'cash' ? roundIdr(total) : 0,
+    qris_total: pay === 'qris' ? roundIdr(total) : 0,
+    payment: pay,
+    count: count || list.length,
+    closed_at: now,
+    updated_at: now
+  };
+  localStorage.setItem(LS_ST, JSON.stringify(states));
+  markDirtyState(noteId);
+  return states[noteId];
+}
+
 function isClosed(id) { const st = loadStates()[id]; return !!(st && st.closed === 1); }
 function closeNote(id) {
   const n = loadNotes().find(x => x.id === id && !x.deleted);
@@ -166,15 +196,21 @@ function closeNote(id) {
   const list = loadEntries().filter(e => !e.deleted && e.note_id === id);
   if (!list.length) { toast('Belum ada penjualan di catatan ini', 'err'); return; }
   const s = summarize(list);
-  if (!confirm(`Kunci "${n.title}" (${n.date})?\nTotal ${money(s.total)} · ${s.count} penjualan.\nLaporan otomatis dikirim ke Telegram.`)) return;
+  // One receipt = one payment method: use the payment of its entries.
+  const pays = new Set(list.map(e => String(e.payment || 'cash').toLowerCase() === 'qris' ? 'qris' : 'cash'));
+  const pay = pays.size === 1 ? [...pays][0] : 'cash';
+  const r = receiptTotal(s.total, pay);
   const now = nowIso();
   const states = loadStates();
-  states[id] = { date: n.date, closed: 1, total: s.total, cash_total: s.cash_total,
-    qris_total: s.qris_total, count: s.count, closed_at: now, updated_at: now };
+  states[id] = { date: n.date, shift: n.shift, closed: 1,
+    subtotal: r.base, fee: r.fee, total: r.total,
+    cash_total: pay === 'cash' ? r.total : 0,
+    qris_total: pay === 'qris' ? r.total : 0,
+    payment: pay, count: s.count, closed_at: now, updated_at: now };
   localStorage.setItem(LS_ST, JSON.stringify(states));
   markDirtyState(id);
   renderSell(); renderStats(); syncSoon();
-  toast('Catatan dikunci 🔒 ' + money(s.total), 'ok');
+  toast('Catatan dikunci 🔒 ' + money(r.total), 'ok');
   // Auto-send the locked shift's report to Telegram (best-effort, lock already saved).
   try {
     const sh = normShift(n.shift);
@@ -330,10 +366,14 @@ function summarize(list) {
   return s;
 }
 const dayEntries = date => loadEntries().filter(e => !e.deleted && e.date === date);
-function setPay(p) {
-  payMethod = p;
-  $('payCash').className = p === 'cash' ? 'active-cash' : '';
-  $('payQris').className = p === 'qris' ? 'active-qris' : '';
+/* Payment toggle: one receipt = one method, so switching clears the cart. */
+function setPay(p, opts) {
+  payMethod = p === 'qris' ? 'qris' : 'cash';
+  $('payCash').className = payMethod === 'cash' ? 'active-cash' : '';
+  $('payQris').className = payMethod === 'qris' ? 'active-qris' : '';
+  if (opts && opts.clearCart && cart.length) {
+    cart.length = 0;
+  }
   renderCart();
 }
 function setAuthShift(s) {
@@ -478,24 +518,49 @@ function renderSell() {
   renderDayList(list); loadHeader();
 }
 /* ---------- receipt cart ---------- */
-/* A receipt is one note: lines accumulate in the cart, and "Buat struk"
-   writes them all to the open note and locks it. No merging here — a
-   receipt should read like what was handed over, not a deduped total. */
+/* A receipt is ONE note for date+shift, and ONE payment method (Cash OR QRIS).
+   Lines accumulate in `cart`; "Buat struk" writes them all to the note and
+   closes it, so a second receipt in the same shift starts a new note. */
+const QRIS_FEE_RATE = 0.007;
 const cart = []; // [{ item, qty, price }]
+
+/* Round half-up to whole rupiah. 438.75 -> 439, 438.20 -> 438. */
+function roundIdr(n) {
+  const x = Number(n || 0);
+  return x >= 0 ? Math.floor(x + 0.5) : -Math.floor(-x + 0.5);
+}
+/* Fee on a QRIS receipt: 0.7% of the rounded subtotal, rounded to rupiah. */
+function qrisFee(subtotal) {
+  return roundIdr(roundIdr(subtotal) * QRIS_FEE_RATE);
+}
+/* Total for a receipt: Cash = subtotal, QRIS = subtotal + fee. */
+function receiptTotal(subtotal, payment) {
+  const base = roundIdr(subtotal);
+  const fee = String(payment).toLowerCase() === 'qris' ? qrisFee(subtotal) : 0;
+  return { base, fee, total: base + fee };
+}
 
 function cartSubtotal() {
   return cart.reduce((a, l) => a + Math.round(l.qty * l.price * 100) / 100, 0);
 }
+
 function renderCart() {
   const box = $('cartList');
   if (!box) return;
   box.innerHTML = '';
   const has = cart.length > 0;
+  const sub = cartSubtotal();
+  const r = receiptTotal(sub, payMethod);
   $('cartEmpty').classList.toggle('hidden', has);
   $('btnCheckout').disabled = !has;
   $('btnClearCart').classList.toggle('hidden', !has);
-  $('cartSub').textContent = money(Math.round(cartSubtotal() * 100) / 100);
-  $('cartTotal').textContent = money(Math.round(cartSubtotal() * 100) / 100);
+  $('cartSub').textContent = money(r.base);
+  $('cartFeeRow').classList.toggle('hidden', payMethod !== 'qris' || r.fee === 0);
+  $('cartFee').textContent = money(r.fee);
+  $('cartTotal').textContent = money(r.total);
+  $('cartPayNote').textContent = payMethod === 'qris'
+    ? 'QRIS: biaya 0.7% otomatis ditambahkan ke total.'
+    : 'Cash: tanpa biaya.';
   if (!has) return;
   cart.forEach((l, i) => {
     const row = document.createElement('div');
@@ -550,15 +615,15 @@ function fillForm(name, price) {
 }
 
 function openNoteFor(date, shift) {
-  // Return an OPEN note for date+shift, or null if every existing note for
-  // that shift is locked. If NO note exists yet for the shift, create the
-  // first one — a brand-new shift must be able to start its first receipt.
-  // We deliberately never create a SECOND note while one is still open.
+  // One receipt = one note. If the shift already has a CLOSED note, start a
+  // NEW note rather than refusing — otherwise a second receipt in the same
+  // shift would be blocked forever.
   const sh = normShift(shift ?? viewShift);
   const day = loadNotes().filter(x => !x.deleted && x.date === date && normShift(x.shift) === sh)
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  if (!day.length) return writableNote(date, sh);
-  return day.find(x => !isClosed(x.id)) || null;
+  const open = day.find(x => !isClosed(x.id));
+  if (open) return open;
+  return writableNote(date, sh);
 }
 
 function checkout() {
@@ -570,26 +635,39 @@ function checkout() {
     return;
   }
   const now = nowIso();
+  const sub = cartSubtotal();
+  const r = receiptTotal(sub, payMethod);
   const all = loadEntries();
   let added = 0;
   cart.forEach(l => {
-    const sub = Math.round(l.qty * l.price * 100) / 100;
+    const lineSub = Math.round(l.qty * l.price * 100) / 100;
     const id = uid();
     all.push({ id, note_id: note.id, date: viewDate, item: l.item, qty: l.qty,
-               price: l.price, subtotal: sub, payment: payMethod, note: '',
+               price: l.price, subtotal: lineSub, payment: payMethod, note: '',
                created_at: now, updated_at: now, deleted: 0 });
     markDirty(id);
     added++;
   });
   saveEntries(all);
+  // Close this receipt and snapshot the fee-inclusive totals. One receipt =
+  // one payment method, so cash_total/qris_total hold only this method.
+  const closed = closeReceipt(note.id, { subtotal: r.base, fee: r.fee, total: r.total,
+                                        count: added, payment: payMethod, date: viewDate, shift: viewShift });
   cart.length = 0;
   renderCart();
   renderSell(); renderStats();
-  toast(added + ' baris → struk ' + shiftLabel(viewShift) + ' (' + payMethod.toUpperCase() + ')', 'ok', 1500);
+  toast(added + ' baris → struk ' + shiftLabel(viewShift) + ' · ' +
+        money(payMethod === 'qris' ? r.total : r.base) +
+        (payMethod === 'qris' ? ' (termasuk biaya QRIS)' : ''), 'ok', 1800);
   syncSoon();
-  // Locking + auto-report happens on the next explicit action, per design:
-  // the receipt stays open until "Kunci" so totals can still be reviewed.
-  if ($('cartShift')) $('cartShift').textContent = shiftBadge(viewShift);
+  if (closed) {
+    try {
+      const sh = normShift(note.shift);
+      postShiftReport(viewDate, sh).then(ok => {
+        toast(ok ? 'Laporan terkirim otomatis ✈️' : 'Struk tersimpan, laporan gagal terkirim', ok ? 'ok' : 'err');
+      });
+    } catch (e) {}
+  }
 }
 
 // Backwards-compatible name: any leftover caller now adds to cart.
@@ -612,13 +690,19 @@ function renderDayList(list) {
       const n = byId[nid];
       const items = groups[nid].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
       const s = summarize(items);
+      const st = nid ? loadStates()[nid] : null;
+      const locked = !!(nid && isClosed(nid));
+      const badge = n ? shiftBadge(n.shift) : '☀️ Pagi';
+      // Locked receipt totals include the QRIS fee (subtotal + fee), so show
+      // the snapshot rather than the raw line sum.
+      const shown = (locked && st && st.total != null)
+        ? { total: st.total, count: st.count || items.length }
+        : s;
       const sec = document.createElement('div');
       sec.className = 'note-sec';
-      const locked = nid && isClosed(nid);
-      const badge = n ? shiftBadge(n.shift) : '☀️ Pagi';
       const head = document.createElement('div');
       head.className = 'note-sec-head';
-      head.innerHTML = `<b>${locked ? '🔒' : '📝'} ${esc(n ? n.title : 'Catatan')} · ${badge}</b><span>${items.length} item · ${esc(money(s.total))}</span>`;
+      head.innerHTML = `<b>${locked ? '🔒' : '📝'} ${esc(n ? n.title : 'Catatan')} · ${badge}</b><span>${items.length} item · ${esc(money(shown.total))}${(locked && st && st.fee) ? ' <span class="muted tiny">(termasuk biaya QRIS Rp ' + money(st.fee) + ')</span>' : ''}</span>`;
       if (nid && n) {
         const lb = document.createElement('button');
         lb.className = 'btn small ghost';
@@ -1067,6 +1151,14 @@ function buildShiftReport(date, shift) {
   const sh = normShift(shift ?? viewShift);
   const list = shiftEntries(date, sh);
   const s = summarize(list);
+  // Fee on closed QRIS receipts is not in any entry's subtotal, so sum it from
+  // the note snapshots; open receipts have no fee yet until they're closed.
+  const states = loadStates();
+  let feeTotal = 0;
+  loadNotes().filter(n => !n.deleted && n.date === date && normShift(n.shift) === sh)
+    .forEach(n => { const st = states[n.id]; if (st && st.closed && st.fee) feeTotal += Number(st.fee) || 0; });
+  feeTotal = Math.round(feeTotal * 100) / 100;
+  const withFee = { ...s, total: Math.round((s.total + feeTotal) * 100) / 100 };
   const shop = settings.shop_name || 'My Sales Notes';
   let dateId = date;
   try {
@@ -1081,9 +1173,10 @@ function buildShiftReport(date, shift) {
   lines.push('Tanggal : ' + dateId);
   lines.push('Shift   : ' + shiftLabel(sh));
   lines.push(bar);
-  lines.push('*Total Pendapatan : ' + money(s.total) + '*');
+  lines.push('*Total Pendapatan : ' + money(withFee.total) + '*');
+  if (feeTotal) lines.push('Biaya QRIS 0.7% : ' + money(feeTotal));
   lines.push('Total Transaksi  : ' + s.count + ' transaksi');
-  lines.push('Rata-rata/transaksi : ' + money(avg));
+  lines.push('Rata-rata/transaksi : ' + money(s.count ? Math.round(withFee.total / s.count) : 0));
   lines.push('');
   lines.push('Tunai : ' + money(s.cash_total) + ' (' + s.cash_count + ' trx)');
   lines.push('QRIS  : ' + money(s.qris_total) + ' (' + s.qris_count + ' trx)');
@@ -1095,6 +1188,10 @@ function buildShiftReport(date, shift) {
       const pay = e.payment === 'qris' ? 'QRIS' : 'Tunai';
       lines.push((i + 1) + '. ' + e.item + ' — ' + e.qty + ' x ' + money(e.price) + ' = *' + money(e.subtotal) + '* (' + pay + ')');
     });
+    // Fee is charged on the QRIS receipt total, not on each line, so the
+    // detail sum + fee = total. State it explicitly or the numbers won't reconcile.
+    if (feeTotal) lines.push('Biaya QRIS 0.7% (total struk QRIS) = *' + money(feeTotal) + '*');
+    lines.push('*Total = ' + money(withFee.total) + '*');
   }
   lines.push(bar);
   lines.push('Disusun otomatis oleh ' + shop);
@@ -1138,7 +1235,8 @@ function shiftExcelContent(date, shift) {
     '<tr><td colspan="4" style="' + td + 'font-weight:bold;">' + label + '</td>'
     + '<td style="' + right + 'font-weight:bold;">' + val + '</td>'
     + '<td style="' + td + '">' + extra + '</td></tr>';
-  h += sumRow('Total Pendapatan', summary.total, summary.count + ' transaksi');
+  h += sumRow('Total Pendapatan', summary.total + feeTotal, summary.count + ' transaksi');
+  if (feeTotal) h += sumRow('Biaya QRIS 0.7%', feeTotal, '');
   h += sumRow('Tunai', summary.cash_total, summary.cash_count + ' trx');
   h += sumRow('QRIS', summary.qris_total, summary.qris_count + ' trx');
   h += sumRow('Rata-rata / transaksi', avg, '');
@@ -1394,8 +1492,8 @@ $('btnPrevDay').addEventListener('click', () => { const [y, m, d] = viewDate.spl
 $('btnNextDay').addEventListener('click', () => { const [y, m, d] = viewDate.split('-').map(Number); viewDate = localDay(new Date(y, m - 1, d + 1)); $('viewDate').value = viewDate; renderSell(); });
 $('btnToday').addEventListener('click', () => { viewDate = todayStr(); $('viewDate').value = viewDate; renderSell(); });
 $('viewDate').addEventListener('change', e => { if (e.target.value) { viewDate = e.target.value; renderSell(); } });
-$('payCash').addEventListener('click', () => setPay('cash'));
-$('payQris').addEventListener('click', () => setPay('qris'));
+$('payCash').addEventListener('click', () => setPay('cash', { clearCart: true }));
+$('payQris').addEventListener('click', () => setPay('qris', { clearCart: true }));
 if ($('authShiftPagi')) $('authShiftPagi').addEventListener('click', () => setAuthShift('pagi'));
 if ($('authShiftSiang')) $('authShiftSiang').addEventListener('click', () => setAuthShift('siang'));
 if ($('authShiftLembur')) $('authShiftLembur').addEventListener('click', () => setAuthShift('lembur'));

@@ -42,6 +42,9 @@ CREATE TABLE IF NOT EXISTS note_state (
     qris_total REAL NOT NULL DEFAULT 0,
     count INTEGER NOT NULL DEFAULT 0,
     closed_at TEXT DEFAULT '',
+    payment TEXT NOT NULL DEFAULT 'cash',
+    subtotal REAL NOT NULL DEFAULT 0,
+    fee REAL NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL
 );
 

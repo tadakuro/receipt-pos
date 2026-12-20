@@ -33,7 +33,7 @@ function authed(req, env) {
 
 const COLS = 'id,note_id,date,item,qty,price,subtotal,payment,note,updated_at,deleted';
 const NOTE_COLS = 'id,date,title,shift,created_at,updated_at,deleted';
-const STATE_COLS = 'id,date,closed,total,cash_total,qris_total,count,closed_at,updated_at';
+const STATE_COLS = 'id,date,closed,total,cash_total,qris_total,count,closed_at,payment,subtotal,fee,updated_at';
 const PROD_COLS = 'id,name,price,created_at,updated_at,deleted';
 
 // Shifts: pagi / siang / lembur. Maps legacy '1'/'2' from the 2-shift build.
@@ -180,16 +180,20 @@ export default {
             if (!s || typeof s.id !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.date || '')) continue;
             const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
             sstmts.push(env.DB.prepare(
-              `INSERT INTO note_state (${STATE_COLS}) VALUES (?,?,?,?,?,?,?,?,?)
+              `INSERT INTO note_state (${STATE_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                ON CONFLICT(id) DO UPDATE SET
                  date=excluded.date, closed=excluded.closed, total=excluded.total,
                  cash_total=excluded.cash_total, qris_total=excluded.qris_total,
-                 count=excluded.count, closed_at=excluded.closed_at, updated_at=excluded.updated_at
+                 count=excluded.count, closed_at=excluded.closed_at,
+                 payment=excluded.payment, subtotal=excluded.subtotal, fee=excluded.fee,
+                 updated_at=excluded.updated_at
                WHERE excluded.updated_at > note_state.updated_at`
             ).bind(
               s.id, s.date, s.closed ? 1 : 0, num(s.total), num(s.cash_total),
               num(s.qris_total), Math.max(0, Math.floor(num(s.count))),
               String(s.closed_at || '').slice(0, 30),
+              String(s.payment || 'cash'),
+              num(s.subtotal), num(s.fee),
               String(s.updated_at || new Date().toISOString())
             ));
           }
