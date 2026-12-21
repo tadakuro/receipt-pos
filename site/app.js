@@ -562,9 +562,6 @@ function renderCart() {
   $('cartFeeRow').classList.toggle('hidden', payMethod !== 'qris' || r.fee === 0);
   $('cartFee').textContent = money(r.fee);
   $('cartTotal').textContent = money(r.total);
-  // Penjualan drop-down mirrors the cart on EVERY render (incl. empty), so it
-  // never shows a stale total after checkout or clearing.
-  renderDetail(r);
   if (!has) return;
   cart.forEach((l, i) => {
     const row = document.createElement('div');
@@ -588,54 +585,6 @@ function renderCart() {
     box.appendChild(row);
   });
 }
-
-/* Receipt detail drop-down on the Penjualan list. Open/closed is local to the
-   device; the totals always mirror the cart. */
-function detailOpen() {
-  const body = $('receiptDetailBody');
-  return !!(body && !body.classList.contains('hidden'));
-}
-function setDetailOpen(open) {
-  const body = $('receiptDetailBody');
-  if (!body) return;
-  body.classList.toggle('hidden', !open);
-  const chev = $('receiptDetailChevron');
-  if (chev) chev.textContent = open ? '▴' : '▾';
-}
-function renderDetail(r) {
-  const list = $('detailCartList');
-  if (list) {
-    list.innerHTML = '';
-    cart.forEach(l => {
-      const row = document.createElement('div');
-      row.className = 'cart-row';
-      const name = document.createElement('div');
-      name.className = 'cart-name';
-      name.textContent = l.item;
-      const qty = document.createElement('div');
-      qty.className = 'cart-qty';
-      qty.textContent = '× ' + l.qty;
-      const price = document.createElement('div');
-      price.className = 'cart-price';
-      price.textContent = money(Math.round(l.qty * l.price * 100) / 100);
-      row.append(name, qty, price);
-      list.appendChild(row);
-    });
-  }
-  const empty = $('detailEmpty');
-  if (empty) empty.classList.toggle('hidden', cart.length > 0);
-  $('detailSub').textContent = money(r.base);
-  $('detailFeeRow').classList.toggle('hidden', payMethod !== 'qris' || r.fee === 0);
-  $('detailFee').textContent = money(r.fee);
-  $('detailTotal').textContent = money(r.total);
-  const sh = $('receiptDetailShift');
-  if (sh) sh.textContent = shiftBadge(viewShift);
-  const tot = $('receiptDetailTotal');
-  if (tot) tot.textContent = money(r.total);
-  const chev = $('receiptDetailChevron');
-  if (chev) chev.textContent = detailOpen() ? '▴' : '▾';
-}
-
 
 function findProductByName(name) {
   const q = String(name || '').trim().toLowerCase();
@@ -1713,10 +1662,7 @@ if ($('authShiftLembur')) $('authShiftLembur').addEventListener('click', () => s
 $('btnCheckout').addEventListener('click', checkout);
 if ($('btnAddItem')) $('btnAddItem').addEventListener('click', openAddItemModal);
 $('btnClearCart').addEventListener('click', () => { cart.length = 0; renderCart(); });
-$('receiptDetailToggle').addEventListener('click', () => setDetailOpen(!detailOpen()));
-$('receiptDetailToggle').addEventListener('keydown', e => {
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetailOpen(!detailOpen()); }
-});
+
 if ($('cartItemName')) {
   $('cartItemName').addEventListener('input', e => {
     const p = findProductByName(e.target.value);

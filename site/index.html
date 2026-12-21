@@ -48,27 +48,13 @@
 
     <div class="card">
       <h2>Penjualan <span id="salesDate"></span></h2>
-      <div id="receiptDetailToggle" class="receipt-detail-toggle" role="button" tabindex="0">
-        <span>🧾 Detail struk <span class="muted small" id="receiptDetailShift">☀️ Pagi</span></span>
-        <span class="row-between" style="gap:8px">
-          <b id="receiptDetailTotal">Rp 0</b>
-          <span id="receiptDetailChevron" class="muted small">▾</span>
-        </span>
-      </div>
-      <div id="receiptDetailBody" class="receipt-detail-body hidden">
-        <div id="detailCartList" class="cart-list"></div>
-        <div id="detailEmpty" class="muted small">Struk masih kosong.</div>
-        <div class="trow"><span>Subtotal</span><b id="detailSub">Rp 0</b></div>
-        <div class="trow fee-row hidden" id="detailFeeRow"><span>Biaya QRIS 0.7%</span><b id="detailFee">Rp 0</b></div>
-        <div class="trow grand"><span>Total</span><b id="detailTotal">Rp 0</b></div>
-      </div>
       <div id="entries"></div>
       <div id="entriesEmpty" class="empty hidden">Belum ada penjualan hari ini.</div>
     </div>
 
     <div class="card">
       <h2>📈 7 hari terakhir</h2>
-      <p class="muted small">Ketuk/gelompok batang untuk melihat detail penjualan hari itu.</p>
+      <p class="muted small">Ketuk sebuah batang untuk melihat detail penjualan hari itu.</p>
       <canvas id="sellChart" height="150" style="width:100%"></canvas>
       <div id="chartLegend" class="muted tiny"></div>
     </div>
