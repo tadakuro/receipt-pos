@@ -751,7 +751,16 @@ function renderDayList(list) {
       sec.className = 'note-sec';
       const head = document.createElement('div');
       head.className = 'note-sec-head';
-      head.innerHTML = `<b>${locked ? '🔒' : '📝'} ${esc(n ? n.title : 'Catatan')} · ${badge}</b><span>${items.length} item · ${esc(money(shown.total))}${(locked && st && st.fee) ? ' <span class="muted tiny">(termasuk biaya QRIS Rp ' + money(st.fee) + ')</span>' : ''}</span>`;
+      const titleText = (n && n.title && n.title !== shiftLabel(n.shift)) ? n.title : shiftLabel(n.shift);
+      const titleEl = document.createElement('span');
+      titleEl.className = 'ns-title';
+      titleEl.innerHTML = `${locked ? '🔒' : '📝'} ${esc(titleText)}`;
+      const metaEl = document.createElement('span');
+      metaEl.className = 'ns-meta';
+      metaEl.textContent = `${items.length} item · ${money(shown.total)}` +
+        ((locked && st && st.fee) ? ` (termasuk biaya QRIS ${money(st.fee)})` : '');
+      head.appendChild(titleEl);
+      head.appendChild(metaEl);
       if (nid && n) {
         const lb = document.createElement('button');
         lb.className = 'btn small ghost';
@@ -760,6 +769,9 @@ function renderDayList(list) {
         head.appendChild(lb);
       }
       sec.appendChild(head);
+      const itemsBox = document.createElement('div');
+      itemsBox.className = 'note-sec-items';
+      sec.appendChild(itemsBox);
       items.forEach(e => {
         const d = document.createElement('div');
         d.className = 'entry';
@@ -768,7 +780,7 @@ function renderDayList(list) {
           <div class="esub">${esc(money(e.subtotal))}</div>
           ${locked ? '' : '<div class="eactions"><button class="btn small ghost">Hapus</button></div>'}`;
         if (!locked) d.querySelector('button').addEventListener('click', () => delEntry(e.id));
-        sec.appendChild(d);
+        itemsBox.appendChild(d);
       });
       box.appendChild(sec);
     });

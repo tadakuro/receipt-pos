@@ -100,13 +100,21 @@ input[type=date],input[type=month]{min-height:44px}
 
 /* entries */
 .note-sec{margin-bottom:12px}
-.note-sec-head{display:flex;justify-content:space-between;align-items:center;background:#0e1528;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:8px;font-size:13.5px}
-.note-sec-head span{color:var(--muted);font-size:12px;font-weight:700}
+.note-sec{margin-bottom:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0b1222}
+.note-sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#131c33;padding:11px 14px;font-size:14px}
+.note-sec-head .ns-title{font-weight:800}
+.note-sec-head .ns-meta{color:var(--muted);font-size:12px;font-weight:700;text-align:right}
+.note-sec-head .btn{flex:none}
+.note-sec-items{padding:6px 12px 10px}
 .entry{display:grid;grid-template-columns:1fr auto;gap:4px 10px;background:#0e1528;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .entry .ename{font-weight:700;font-size:14px}
 .entry .emeta{font-size:12px;color:var(--muted)}
 .entry .esub{font-weight:800;color:var(--green)}
 .entry .eactions{grid-column:1/-1;display:flex;gap:6px}
+/* items inside a receipt block: drop the nested card chrome */
+.note-sec-items .entry{background:transparent;border:0;border-radius:0;padding:8px 2px;margin-bottom:2px}
+.note-sec-items .entry + .entry{border-top:1px solid var(--line);border-radius:0;margin-top:2px}
+.note-sec-items .entry .esub{font-size:14px}
 .paybadge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px}
 .paybadge.cash{background:#052e22;color:var(--green)}
 .paybadge.qris{background:#082f49;color:var(--brand)}
