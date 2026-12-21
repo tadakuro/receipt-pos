@@ -485,6 +485,7 @@ function renderQuickSell() {
 function renderSell() {
   renderQuickSell();
   renderCart();
+  renderSellChart();
   const list = dayEntries(viewDate || todayStr());
   const s = summarize(list);
   $('totalLabel').textContent = 'Total · ' + (viewDate || todayStr());
@@ -1100,6 +1101,107 @@ function msTotal() {
   return summarize(loadEntries().filter(e => !e.deleted && e.date.slice(0, 7) === m)).total;
 }
 
+/* Penjualan tab: 7-day bar chart. Tapping a bar opens a popup with that
+   day's receipts; tapping a receipt opens its item detail. */
+function drawSalesChart(cv, days) {
+  if (!cv) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth || 320, H = 160;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+  const nums = days.map(d => Number(d.total) || 0);
+  const max = Math.max(...nums, 0);
+  const n = days.length, bw = (W - 20) / n;
+  const plotH = H - 46;
+  const hits = [];
+  days.forEach((d, i) => {
+    const v = nums[i];
+    const h = v > 0 ? Math.max(6, (v / max) * plotH) : 0;
+    const x = 10 + i * bw + bw * 0.18, w = bw * 0.64;
+    const y = H - 26 - h;
+    const active = v > 0;
+    ctx.fillStyle = active ? '#24314f' : '#1b2233';
+    if (h > 0) {
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.fill(); }
+      else ctx.fillRect(x, y, w, h);
+      // highlight hovered-ish: brighter for today
+      if (d.isToday) { ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2; ctx.stroke(); }
+    } else {
+      ctx.strokeStyle = '#3b4460'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, H - 26); ctx.lineTo(x + w, H - 26); ctx.stroke();
+    }
+    ctx.fillStyle = '#8b96b3'; ctx.font = '10px Inter,system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(d.label, x + w / 2, H - 10);
+    hits.push({ x0: x - 4, x1: x + w + 4, y0: H - 30, y1: H - 6, date: d.date, total: v });
+  });
+  // hit areas for tapping
+}
+/* Hit areas are DOM buttons (#chartBars) overlayed on the canvas; drawing
+   just renders bars/labels and records each bar's box for layout. */
+
+/* Show a popup: for a given date, list that day's receipts; tapping a receipt
+   shows its item detail in the same modal. */
+function openDayPopup(date) {
+  const byId = {};
+  loadNotes().forEach(n => { byId[n.id] = n; });
+  const entries = loadEntries().filter(e => !e.deleted && e.date === date);
+  const groups = {};
+  entries.forEach(e => { (groups[e.note_id || ''] = groups[e.note_id || ''] || []).push(e); });
+  const ids = Object.keys(groups).sort((a, b) => {
+    const na = byId[a], nb = byId[b];
+    return String(na ? na.created_at : '').localeCompare(String(nb ? nb.created_at : ''));
+  });
+  const title = 'Penjualan ' + date;
+  openModal(title);
+  const body = $('modalBody');
+  if (!ids.length) {
+    body.innerHTML = '<p class="muted small">Belum ada penjualan pada tanggal ini.</p>';
+    return;
+  }
+  body.innerHTML = '';
+  ids.forEach(nid => {
+    const n = byId[nid];
+    const items = groups[nid].slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    const s = summarize(items);
+    const st = loadStates()[nid];
+    const locked = isClosed(nid);
+    const total = (locked && st && st.total != null) ? st.total : s.total;
+    const fee = (locked && st && st.fee) ? st.fee : 0;
+    const badge = n ? shiftBadge(n.shift) : '☀️ Pagi';
+    const head = document.createElement('div');
+    head.className = 'receipt-popup-head';
+    head.innerHTML = `<b>${locked ? '🔒' : '📝'} ${esc(n ? n.title : 'Catatan')} · ${esc(badge)}</b>
+      <span>${items.length} item · ${esc(money(total))}${fee ? ` <span class="muted tiny">(+biaya QRIS Rp ${money(fee)})</span>` : ''}</span>`;
+    head.style.cursor = 'pointer';
+    const list = document.createElement('div');
+    list.className = 'receipt-popup-items hidden';
+    const renderItems = () => {
+      list.innerHTML = '';
+      items.forEach(e => {
+        const row = document.createElement('div');
+        row.className = 'entry';
+        row.innerHTML = `<div><div class="ename">${esc(e.item)}</div>
+          <div class="emeta">${e.qty} × ${esc(money(e.price))} · <span class="paybadge ${e.payment}">${e.payment === 'qris' ? 'QRIS' : 'Cash'}</span></div></div>
+          <div class="esub">${esc(money(e.subtotal))}</div>`;
+        list.appendChild(row);
+      });
+      const sum = document.createElement('div');
+      sum.className = 'trow grand';
+      sum.innerHTML = `<span>Total</span><b>${esc(money(total))}</b>`;
+      list.appendChild(sum);
+    };
+    renderItems();
+    head.addEventListener('click', () => list.classList.toggle('hidden'));
+    body.appendChild(head);
+    body.appendChild(list);
+  });
+  const foot = $('modalFoot');
+  foot.classList.remove('hidden');
+  foot.innerHTML = '<button class="btn ghost" id="modalClose2">Tutup</button>';
+  $('modalClose2').addEventListener('click', closeModal);
+}
+
 function drawBars(cv, vals, labels, counts, monthTotal) {
   if (!cv) return;
   const dpr = window.devicePixelRatio || 1;
@@ -1195,6 +1297,54 @@ function shiftEntries(date, shift) {
     .filter(e => normShift(byId[e.note_id] ? byId[e.note_id].shift : 'pagi') === sh)
     .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
 }
+/* 7-day chart on Penjualan; tapping a bar opens that day's receipts.
+   Bars are real DOM buttons overlaid on the canvas so taps hit reliably. */
+function renderSellChart() {
+  const cv = $('sellChart');
+  if (!cv || typeof cv.getContext !== 'function') return;
+  const wrap = cv.parentElement;
+  let layer = $('chartBars');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.id = 'chartBars';
+    layer.className = 'chart-bars';
+    cv.parentNode.insertBefore(layer, cv.nextSibling);
+  }
+  layer.innerHTML = '';
+  const all = loadEntries().filter(e => !e.deleted);
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const ds = localDay(d);
+    const dayList = all.filter(e => e.date === ds);
+    days.push({
+      date: ds,
+      label: ds.slice(5).replace('-', '/'),
+      total: dayList.reduce((a, e) => a + (Number(e.subtotal) || 0), 0),
+      isToday: ds === todayStr()
+    });
+  }
+  drawSalesChart(cv, days);
+  // One overlay button per day, positioned under its bar.
+  const max = Math.max(...days.map(d => d.total), 0);
+  days.forEach(d => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chart-bar-hit' + (d.isToday ? ' today' : '');
+    b.dataset.date = d.date;
+    b.title = d.date + ' · ' + money(d.total);
+    b.setAttribute('aria-label', 'Detail penjualan ' + d.date);
+    if (d.total > 0) b.style.height = Math.max(8, (d.total / max) * 100) + '%';
+    b.addEventListener('click', () => openDayPopup(d.date));
+    layer.appendChild(b);
+  });
+  const legend = $('chartLegend');
+  if (legend) {
+    const withSales = days.filter(d => d.total > 0).length;
+    legend.textContent = `${withSales}/7 hari ada penjualan · ketuk batang untuk detail`;
+  }
+}
+
 function buildShiftReport(date, shift) {
   const sh = normShift(shift ?? viewShift);
   const list = shiftEntries(date, sh);

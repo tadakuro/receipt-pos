@@ -207,6 +207,15 @@ tr:last-child td{border-bottom:none}
   /* receipt column sticks while the product list scrolls on long screens */
   .sell-grid > .card:first-child{position:sticky;top:12px}
 }
+/* chart bar hit areas overlaying the canvas (one per day) */
+.chart-bars{position:relative;height:150px;margin-top:-150px;pointer-events:none}
+.chart-bars .chart-bar-hit{
+  position:absolute;bottom:26px;transform:translateX(-50%);
+  width:calc(100% / 7);max-width:44px;min-width:14px;
+  background:transparent;border:0;padding:0;pointer-events:auto;cursor:pointer;
+}
+.chart-bar-hit.today{background:rgba(52,211,153,.07);border-radius:6px 6px 0 0}
+.chart-bar-hit:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
 /* collapsible receipt detail shown on the Penjualan list */
 .receipt-detail-toggle{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
