@@ -3,7 +3,7 @@
  * Data model (synced): entries + notes + note_state (legacy compat) + products.
  * UI: single direct-save form; day sales grouped per note with lock buttons.
  */
-const SITE_KEY_HASH = "dj:9b511a20";
+const SITE_KEY_HASH = "__SITE_KEY_HASH__";
 const SITE_ENFORCED = typeof SITE_KEY_HASH === 'string' && !SITE_KEY_HASH.startsWith('__');
 const SYNC_URL = "__SYNC_URL__";
 const SYNC_ON = typeof SYNC_URL === 'string' && SYNC_URL.startsWith('http');
